@@ -1,32 +1,55 @@
-## Blender 3D Modeling Standard (Mirrored 6–8 Sided Cylinder Extrusion + Subsurf)
+# MANDATORY RULE: 3D Modeling & Blender Geometry Generation (12–16 Edges per Mirror Side + Silhouette Focus)
 
-When generating Blender Python scripts (`bpy` / `bmesh`) for any **medium-poly or high-poly** organic, character, creature, limb, vessel, or sculpted mesh, model the way a human 3D artist builds a symmetrical low-poly control cage and subdivides it:
+**TRIGGER:** Whenever the user asks to create, generate, model, sculpt, block out, or modify ANY 3D object, character, creature, prop, or mesh in Blender—regardless of whether they mention topology, poly count, or modifiers—you MUST strictly follow the entire workflow below without exception.
 
-### 1. Topology & Base Cage Rules
-- **6–8 Sides Only:** Start every cylindrical form (torso, limbs, neck, tail, handles, barrels, organic forms) from a **6-sided or 8-sided** cylinder/circle (`segments=6` or `segments=8`). Never use high-segment cylinders (16, 24, 32+) for the base mesh.
-- **8-Sided Centerline Rule for Symmetrical Bodies:** For symmetrical figures, torsos, or heads, use an **8-sided** base loop oriented so vertices sit directly on the `X = 0` centerline (`x = 0` front and back). Model only the `+X` half (`x >= 0`), leaving 4 quad spans per half-ring from front centerline to back centerline.
-- **Extrude & Scale Workflow:** Build volume and silhouette exclusively by extruding boundary loops or end faces (`bmesh.ops.extrude_edge_only` or `bmesh.ops.extrude_face_region`) and translating, rotating, and scaling (`bmesh.ops.scale`) each new ring to match cross-sectional proportions (including non-uniform X/Y scaling for oval limbs/torsos).
-- **Single Continuous Cage:** Keep connected anatomical or structural parts as one continuous manifold quad mesh. Never use metaballs (`METABALL`), high-res primitives, or boolean unions to block out connected forms.
-- **Quad-Only Discipline:** Maintain clean quad edge loops along the extrusion axis. Cap ends cleanly with quad grids or inset-and-merge patterns rather than large N-gons or pole-heavy triangle fans where smooth shading is required.
+## 0. Symmetry Check (Do This First)
+Before modeling, compare the references and decide whether the subject is **symmetrical** or **asymmetrical**, and state which in your reply.
+- **Asymmetrical:** The left and right sides differ in shape, such as a one-sided limb, horn, weapon, pauldron, growth, tear, strap, trailing cloth, or held item. A difference caused only by pose or camera angle does not count.
+- **Symmetrical:** Everything else. Follow sections 1–5 as written.
+- **Asymmetrical builds are not mirrored.** Where sections 1–5 refer to the `+X` half, the mirror, or the `X = 0` plane, these rules replace them:
+  - Model the **whole** subject as one continuous manifold quad cage with full **24–32 sided** primary rings, using an even count with vertices on the front and back centerline. Centerline vertices are not clamped to `x = 0`, and no faces are deleted at `X = 0`.
+  - Extrude limbs and appendages **separately on each side**, each matching its own reference.
+  - Do **not** add a Mirror modifier. The stack is Subdivision Surface only.
+  - UV unwrap the whole cage so that neither side shares or mirrors the other's UV space.
+  - Project each side from its own reference view. Never flip one side's image onto the other when a view of that side exists.
+  - Render **both** side views (`+X` and `-X`) in every pass and check each against its reference.
 
-### 2. Limb Branching & T-Pose Standard
-- **Extrude Limbs Directly from Torso Quads:** Never create separate limb objects or floating cylinders. Select or inset a `+X` lateral quad on the upper torso (shoulder) or lower pelvis (hip), round its 4 vertices into a clean quad socket, and extrude outward station-by-station (shoulder/hip → upper limb → elbow/knee joint loop → lower limb → wrist/ankle → hand/foot).
-- **Default T-Pose for Characters & Bipeds/Humanoids:** Unless a specific pose is requested, build all characters and figures in a strict **T-pose**:
-  - Body standing upright along `+Z` (feet resting on `Z = 0`), facing `-Y` (Blender's standard Front View).
+## 1. Topology & Base Cage (12–16 Edges per Mirror Side)
+- **12–16 Edges per Side:** Primary forms split by the mirror (torso, head, main body, large vessels) use **12–16 edges on each side** of the mirror, i.e. a **24–32 sided** full ring (`segments=24` to `segments=32`). Limbs and appendages use **12–16 sided** full loops. **NEVER** use metaballs (`METABALL`), primitives above 32 segments, or boolean unions to construct connected forms.
+- **Even Centerline Alignment for Symmetrical Bodies:** Use an **even-sided** base loop (`24` to `32` sides) rotated so vertices sit directly on the `X = 0` centerline (`x = 0` front and back). Model only the `+X` half (`x >= 0`), giving 12 to 16 quad spans per half-ring from front centerline to back centerline.
+- **Extrude & Scale Workflow:** Build volume and silhouette exclusively by extruding boundary loops or end faces (`bmesh.ops.extrude_edge_only` or `bmesh.ops.extrude_face_region`) and translating, rotating, and scaling (`bmesh.ops.scale`) each new ring—including **front/back (`Y`) offset shifts** so the spine, chest, belly, and glutes follow a natural S-curve silhouette rather than stacking vertically.
+- **Single Continuous Manifold Quad Cage:** Keep all connected parts of the model as one continuous quad mesh. Cap ends cleanly with quad grids rather than large N-gons or pole-heavy triangle fans.
+
+## 2. Limb Branching & Default T-Pose
+- **Extrude Limbs Directly from Torso Quad Patches:** Never create separate limb objects or floating cylinders. Because 24–32 sided torso rings have narrow individual quads, select a **3×3 to 4×4 quad patch** (or inset a multi-quad region) on the `+X` lateral shoulder or lower pelvis, relax its boundary vertices into an even **12–16 sided** circular/oval socket, and extrude outward station-by-station (shoulder/hip → upper limb → elbow/knee joint loop → lower limb → wrist/ankle → hand/foot).
+- **Default T-Pose for Characters/Creatures:** Unless a specific pose is explicitly requested, build all figures in a strict **T-pose**:
+  - Standing upright along `+Z` (feet resting on `Z = 0`), facing `-Y` (Blender Front View).
   - Arms extruded horizontally straight out along `+X` (mirrored to `-X`) at shoulder height, palms facing `-Z` (downward).
-  - Legs extruded straight down along `-Z` from the pelvis sockets, slightly separated from the `X = 0` centerline so inner thighs do not merge into the mirror plane.
-- **Joint Loop Placement:** Place a dedicated edge loop (or tight 2-loop pair) at every anatomical bend—shoulders, elbows, wrists, hips, knees, and ankles—so the mesh is immediately rig-ready.
+  - Legs extruded straight down along `-Z` from the pelvis sockets, keeping inner leg vertices strictly `x > 0.02` so thighs do not fuse into the `X = 0` mirror plane.
+- **Joint Loops:** Place a dedicated edge loop (or tight 2-loop pair) at every anatomical bend (shoulders, elbows, wrists, hips, knees, ankles).
 
-### 3. Symmetry, Subdivision & Modifier Stack
-- **Mirror Modifier First:** For any bilaterally symmetrical object or character:
-  - Model only the `+X` side (`x >= 0`), clamping all centerline vertices strictly to `v.co.x = 0.0` so no seam gap or overlap occurs.
-  - Never create interior faces along the `X = 0` symmetry plane (delete any faces whose vertices all have `abs(v.co.x) < 1e-5`).
-  - Add a **Mirror** modifier (`mirror = obj.modifiers.new("Mirror", "MIRROR")`) **before** Subdivision Surface, with `use_axis = (True, False, False)`, `use_clip = True`, and `merge_threshold = 0.001`.
-- **Smooth via Subsurf, Not Base Density:** Add a **Subdivision Surface** modifier (`subsurf = obj.modifiers.new("Subsurf", "SUBSURF")`) **after** the Mirror modifier with `levels=2` (viewport) and `render_levels=2` or `3`, paired with smooth shading (`mesh.polygons.foreach_set("use_smooth", ...)`).
-- **Supporting Loops for Sharpness:** Where crisp edges, creases, joints, or flat bases are needed, add proximity edge loops (extra short extrusions or `bmesh.ops.bevel` with `segments=2`) on the 6–8 sided cage rather than increasing radial segment count.
+## 3. Symmetry & Modifier Stack
+- **Mirror Modifier First:** For symmetrical builds only (see section 0):
+  - Model only the `+X` side (`x >= 0`), clamping all centerline vertices strictly to `v.co.x = 0.0`.
+  - Delete any interior faces along the `X = 0` symmetry plane (`abs(v.co.x) < 1e-5` for all face verts).
+  - Add a **Mirror** modifier (`MIRROR`) **before** Subdivision Surface with `use_axis = (True, False, False)`, `use_clip = True`, and `merge_threshold = 0.001`.
+- **Smooth via Subsurf (Level 1–2):** Because the dense cage (12–16 edges per side) already carries primary silhouette curvature, add a **Subdivision Surface** modifier (`SUBSURF`) **after** Mirror with `levels=1` or `2` and `render_levels=2`, paired with smooth shading. Use proximity loops or 2-segment bevels where crisp edges are needed.
 
-### 4. Script Implementation Checklist
-1. Define torso/head cross-section stations along `+Z` and limb extrusion stations (`+X` for arms, `-Z` for legs) as structured lists before generating geometry.
-2. Construct the base 8-sided half-torso (`x >= 0`), extrude the neck/head along `+Z`, and extrude arms (`+X`) and legs (`-Z`) directly from lateral/bottom torso quads in T-pose.
-3. Clamp centerline vertices to `x = 0.0`, delete any interior faces on `X = 0`, recalculate outward normals (`bmesh.ops.recalc_face_normals`), and free the `bmesh` after writing to `bpy.data.meshes`.
-4. Add `MIRROR` (with clipping enabled) first, then `SUBSURF`, enable smooth shading, and apply object transforms.
+## 4. Mandatory 8-Pass Silhouette-Driven Visual Iteration Loop
+You are **NOT done** after generating the first mesh. Before concluding any 3D modeling task, execute **8 render-inspect-refine cycles** focused primarily on **outer silhouette accuracy**:
+1. **Render Orthographic Silhouette & 3/4 Views:** Render strict **Orthographic Front (`-Y`)**, **Orthographic Side (`+X`)**, and **Perspective Three-Quarter** views to `renders/pass_0N_<view>.png` using high-contrast lighting/shading so the outer contour reads clearly against the background.
+2. **Critique Outer Silhouette First:** Inspect the rendered PNGs and compare the outer contour against the target design or anatomical proportions:
+   - **Front (`-Y`) Silhouette:** Check shoulder width, ribcage-to-waist taper, hip flare, thigh/calf muscle taper, arm thickness, and head/neck width ratio.
+   - **Side (`+X`) Silhouette:** Check spinal posture (neck forward tilt, upper-back curve, lumbar curve, glute projection, knee/calf curve) and confirm the figure does not look flat or pillar-like.
+   - **Topology & Seam Check:** Confirm clean limb socket transitions, smooth `SUBSURF` flow without pinching, and a seamless `X = 0` mirror weld.
+3. **Targeted Station Adjustments:** Update cross-section station `(x_scale, y_scale, y_offset, z_height)` values and socket loops in the `bmesh` script to close any silhouette discrepancies.
+4. **Eight Passes:** Run **8 iterations** (`Pass 1` through `Pass 8`), then stop, and report the specific silhouette adjustments made in each pass.
+5. **Textures Only on the Last Pass:** Passes 1–7 are untextured modeling passes. Do not generate textures until Pass 8, after its geometry changes are final.
+
+## 5. Textures From the Reference Images
+Whenever a model is built from reference images, use **those same images** to also create its textures. This applies even if the request does not mention textures. Generate the textures on the last iteration (Pass 8) only.
+- **Required Maps:** **Albedo**, **Emission**, **Roughness**, **Normal**, and **Depth** (height), each saved as a separate PNG in `models/<name>/textures/` as `<name>_<map>.png`.
+- **UVs First:** UV unwrap the `+X` cage with clean seams before texturing.
+- **Project From the References:** Align each reference view (front, side, back) with the model and project it onto the UVs, blending between views and filling areas no view covers. Albedo should have the baked-in lighting reduced. Derive the other maps from the same reference detail and material regions. Emission stays black where nothing in the references glows.
+- **Color Space:** Albedo and Emission are sRGB; Roughness, Normal, and Depth are Non-Color. Save Depth as 16-bit.
+- **Material:** Connect Albedo, Emission, Roughness, and Normal to a Principled BSDF, keep Depth loaded in the material, and save the `.blend`.
