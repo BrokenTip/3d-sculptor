@@ -49,6 +49,7 @@ You are **NOT done** after generating the first mesh. Before concluding any 3D m
 
 ## 5. Textures From the Reference Images
 Whenever a model is built from reference images, use **those same images** to also create its textures. This applies even if the request does not mention textures. Generate the textures on the last iteration (Pass 6) only.
+- **Geometry-Only References (`-geo`):** Any reference image with `-geo` in its file name is for **geometry only** (silhouette, proportions, topology). Use it in sections 0–4, but **never** for textures: do not project, sample, or derive any texture map from it. Build textures only from the other reference images.
 - **Required Maps:** **Albedo**, **Emission**, **Roughness**, **Normal**, and **Depth** (height), each saved as a separate PNG in `models/<name>/textures/` as `<name>_<map>.png`.
 - **UVs First:** UV unwrap the `+X` cage with clean seams before texturing.
 - **Project From the References:** Align each reference view (front, side, back) with the model and project it onto the UVs, blending between views and filling areas no view covers. Albedo should have the baked-in lighting reduced. Derive the other maps from the same reference detail and material regions. Emission stays black where nothing in the references glows.
