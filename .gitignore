@@ -3,3 +3,5 @@
 *.log
 *.glb
 __pycache__/
+models/
+renders/
