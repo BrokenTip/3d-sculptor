@@ -35,8 +35,8 @@ Before modeling, compare the references and decide whether the subject is **symm
   - Add a **Mirror** modifier (`MIRROR`) **before** Subdivision Surface with `use_axis = (True, False, False)`, `use_clip = True`, and `merge_threshold = 0.001`.
 - **Smooth via Subsurf (Level 1–2):** Because the dense cage (12–16 edges per side) already carries primary silhouette curvature, add a **Subdivision Surface** modifier (`SUBSURF`) **after** Mirror with `levels=1` or `2` and `render_levels=2`, paired with smooth shading. Use proximity loops or 2-segment bevels where crisp edges are needed.
 
-## 4. Mandatory 8-Pass Silhouette-Driven Visual Iteration Loop
-You are **NOT done** after generating the first mesh. Before concluding any 3D modeling task, execute **8 render-inspect-refine cycles** focused primarily on **outer silhouette accuracy**:
+## 4. Mandatory 6-Pass Silhouette-Driven Visual Iteration Loop
+You are **NOT done** after generating the first mesh. Before concluding any 3D modeling task, execute **6 render-inspect-refine cycles** focused primarily on **outer silhouette accuracy**:
 1. **Render Orthographic Silhouette & 3/4 Views:** Render strict **Orthographic Front (`-Y`)**, **Orthographic Side (`+X`)**, and **Perspective Three-Quarter** views to `renders/pass_0N_<view>.png` using high-contrast lighting/shading so the outer contour reads clearly against the background.
 2. **Critique Outer Silhouette First:** Inspect the rendered PNGs and compare the outer contour against the target design or anatomical proportions:
    - **Front (`-Y`) Silhouette:** Check shoulder width, ribcage-to-waist taper, hip flare, thigh/calf muscle taper, arm thickness, and head/neck width ratio.
@@ -44,11 +44,11 @@ You are **NOT done** after generating the first mesh. Before concluding any 3D m
    - **Side (`+X`) Silhouette:** Check spinal posture (neck forward tilt, upper-back curve, lumbar curve, glute projection, knee/calf curve) and confirm the figure does not look flat or pillar-like.
    - **Topology & Seam Check:** Confirm clean limb socket transitions, smooth `SUBSURF` flow without pinching, and a seamless `X = 0` mirror weld.
 3. **Targeted Station Adjustments:** Update cross-section station `(x_scale, y_scale, y_offset, z_height)` values and socket loops in the `bmesh` script to close any silhouette discrepancies.
-4. **Eight Passes:** Run **8 iterations** (`Pass 1` through `Pass 8`), then stop, and report the specific silhouette adjustments made in each pass.
-5. **Textures Only on the Last Pass:** Passes 1–7 are untextured modeling passes. Do not generate textures until Pass 8, after its geometry changes are final.
+4. **Six Passes:** Run **6 iterations** (`Pass 1` through `Pass 6`), then stop, and report the specific silhouette adjustments made in each pass.
+5. **Textures Only on the Last Pass:** Passes 1–5 are untextured modeling passes. Do not generate textures until Pass 6, after its geometry changes are final.
 
 ## 5. Textures From the Reference Images
-Whenever a model is built from reference images, use **those same images** to also create its textures. This applies even if the request does not mention textures. Generate the textures on the last iteration (Pass 8) only.
+Whenever a model is built from reference images, use **those same images** to also create its textures. This applies even if the request does not mention textures. Generate the textures on the last iteration (Pass 6) only.
 - **Required Maps:** **Albedo**, **Emission**, **Roughness**, **Normal**, and **Depth** (height), each saved as a separate PNG in `models/<name>/textures/` as `<name>_<map>.png`.
 - **UVs First:** UV unwrap the `+X` cage with clean seams before texturing.
 - **Project From the References:** Align each reference view (front, side, back) with the model and project it onto the UVs, blending between views and filling areas no view covers. Albedo should have the baked-in lighting reduced. Derive the other maps from the same reference detail and material regions. Emission stays black where nothing in the references glows.
