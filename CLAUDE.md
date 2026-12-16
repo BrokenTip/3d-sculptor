@@ -23,9 +23,14 @@
 - **Even Centerline Alignment for Symmetrical Bodies:** Use an **even-sided** base loop (`24` to `32` sides) rotated so vertices sit directly on the `X = 0` centerline (`x = 0` front and back). Model only the `+X` half (`x >= 0`), giving 12 to 16 quad spans per half-ring from front centerline to back centerline.
 - **Extrude & Scale Workflow:** Build volume and silhouette exclusively by extruding boundary loops or end faces (`bmesh.ops.extrude_edge_only` or `bmesh.ops.extrude_face_region`) and translating, rotating, and scaling (`bmesh.ops.scale`) each new ring—including **front/back (`Y`) offset shifts** so the spine, chest, belly, and glutes follow a natural S-curve silhouette rather than stacking vertically.
 - **Single Continuous Manifold Quad Cage:** Keep all connected parts of the model as one continuous quad mesh. Cap ends cleanly with quad grids rather than large N-gons or pole-heavy triangle fans.
+- **Faces (Recommended):** Use insets (`bmesh.ops.inset_region` or `inset_individual`) for the **nose, eyes, mouth, and ears**. Inset a quad patch for each feature, then extrude, move, and scale the inner loops, so that each has its own concentric edge loops instead of relying on moving the head ring vertices. Keep the result all quads.
 
 ## 2. Limb Branching & Default T-Pose
 - **Extrude Limbs Directly from Torso Quad Patches:** Never create separate limb objects or floating cylinders. Because 24–32 sided torso rings have narrow individual quads, select a **3×3 to 4×4 quad patch** (or inset a multi-quad region) on the `+X` lateral shoulder or lower pelvis, relax its boundary vertices into an even **12–16 sided** circular/oval socket, and extrude outward station-by-station (shoulder/hip → upper limb → elbow/knee joint loop → lower limb → wrist/ankle → hand/foot).
+- **Full-Width Leg Sockets (No Pinched Hips):** The leg socket must be as large as the top of the thigh, never a small hole in the underside of the pelvis.
+  - Build the socket from the whole half of the pelvis: from the crotch strip out to the hip's outer edge, and from front to back. Include faces from the lower side wall of the torso so the opening tilts up toward the hip bone, along the groin line in front and under the glute behind.
+  - Reshape the socket's boundary vertices into an oval before extruding, and make the first thigh ring at least as wide and deep as that oval, with its outer side flush with the hip.
+  - In the front and back views, the outline must run from waist over hip into outer thigh with no notch or narrowing. Check this in every pass.
 - **Default T-Pose for Characters/Creatures:** Unless a specific pose is explicitly requested, build all figures in a strict **T-pose**:
   - Standing upright along `+Z` (feet resting on `Z = 0`), facing `-Y` (Blender Front View).
   - Arms extruded horizontally straight out along `+X` (mirrored to `-X`) at shoulder height, palms facing `-Z` (downward).
@@ -76,3 +81,9 @@ Whenever a model is built from reference images, use **those same images** to al
 - **Fit to the Reference:** Use the extras to close silhouette gaps that the main cage cannot (cape, backpack, wings, tail, flared skirt, bulky helmet). Position each from the reference crops and name it `<name>_<accessory>`. Parent every extra to the main body object, keep them above `Z = 0` with no floating gaps or unintended intersections (a snug overlap under straps/belts is fine), and state which extras were added and why in your reply.
 - **Passes:** Extras are part of the model for the N-pass loop (section 4): render and measure them with the body in every pass, and refine them alongside it. Their station values are adjusted in the same targeted way.
 - **Textures:** Texture extras on the last pass only, from the same reference images (never `-geo` images). Give each extra its own UV island(s) in the shared maps, or its own set `<name>_<accessory>_<map>.png`, and assign the same Principled BSDF setup (including the Roughness-to-Metallic link and inverted-Green normal rule from section 5).
+
+## 7. Texture-Only Passes (`--tp N`)
+`--tp N` in a request means run **N** extra passes that only improve texture quality.
+- **No Geometry Changes:** Do not move, add, or remove vertices, or change the topology or modifier stack. UVs, projection, blending, filling, the five maps, and the material may change.
+- **Order:** With a new build, these passes come after the last modeling pass. On an existing model, they are the only passes run.
+- **Each Pass:** Render textured views (front, both sides, back, three-quarter, and close-ups of weak areas), compare them with the reference images, fix the worst texture problems, and report what changed.
