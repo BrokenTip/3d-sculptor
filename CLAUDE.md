@@ -115,6 +115,7 @@ Whenever a model is built from reference images, use **those same images** to al
 - **Geometry-Only References (`-geo`):** Any reference image with `-geo` in its file name is for **geometry only** (silhouette, proportions, topology). Use it in sections 0–4, but **never** for textures: do not project, sample, or derive any texture map from it. Build textures only from the other reference images.
 - **Required Maps:** **Albedo**, **Emission**, **Roughness**, **Normal**, and **Depth** (height), each saved as a separate PNG in `models/<name>/textures/` as `<name>_<map>.png`.
 - **UVs First:** UV unwrap the `+X` cage with clean seams before texturing.
+- **Landmark Alignment (before projecting):** For each texture reference view (never `-geo`), record by eye the pixel position of each visible landmark (pupils, nose tip and base, mouth corners, chin, ears, shoulders, elbows, wrists, fingertips, knees, ankles, toe or boot tips; the equivalent features on non-figure subjects) and pair it with its vertex on the model. Warp the projection, both horizontally and vertically, so each pair lines up. Render an overlay of the model's landmarks on each reference and fix any that miss by more than a few pixels before generating maps. Do not ask the user to pick points.
 - **Project From the References:** Align each reference view (front, side, back) with the model and project it onto the UVs, blending between views and filling areas no view covers. Albedo should have the baked-in lighting reduced. Derive the other maps from the same reference detail and material regions. Emission stays black where nothing in the references glows.
 - **Color Space:** Albedo and Emission are sRGB; Roughness, Normal, and Depth are Non-Color. Save Depth as 16-bit.
 - **Normal Map Orientation (always inverted):** Generated normal maps have repeatedly come out inverted, so **invert the Green (Y) channel** when writing `<name>_normal.png` (flip the sign of the Y gradient) so the map is correct for Blender's OpenGL-style Normal Map node. Check a lit render for dents reading as bumps (or the reverse) and flip if needed.
@@ -133,6 +134,8 @@ Whenever a model is built from reference images, use **those same images** to al
 ## 7. Face & Head Feature Topology (Loop-Based Build)
 
 **TRIGGER:** Any head or face on a character, creature, or bust. Build every facial feature on the main cage with loop cuts, insets, and extrusions (sections 1–3). Never use separate meshes, even with `--xtra`. Features are made by **concentric edge loops that follow the facial muscles**, not by pushing single vertices around.
+
+**Dedicated Face Pass:** When the subject has a head and N is 3 or more, modeling pass `ceil(N/2)` (pass 3 at the default N = 6, pass 5 with `--p 10`) focuses on this section: head shape, the required loops (7.1), feature construction (7.4), and placement (7.5). Render front, side, and three-quarter head close-ups to `renders/pass_0N_face_<view>.png` and compare them against the references. The section 4 silhouette and hip-width checks still run in that pass, and every later pass keeps checking the face. With N below 3 there is no dedicated pass, and the face checks happen in every pass as usual. Report which pass was the face pass.
 
 ### 7.1 Required Loops (all closed, all quad)
 Build these loops as continuous rings and name them in your reply:
