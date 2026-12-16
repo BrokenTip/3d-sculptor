@@ -1,36 +1,72 @@
-# MANDATORY RULE: 3D Modeling & Blender Geometry Generation (12–16 Edges per Mirror Side + Silhouette Focus)
+# MANDATORY RULE: 3D Modeling & Blender Geometry Generation (Low-Density Quad Topology + Silhouette Focus)
 
 **TRIGGER:** Whenever the user asks to create, generate, model, sculpt, block out, or modify ANY 3D object, character, creature, prop, or mesh in Blender—regardless of whether they mention topology, poly count, or modifiers—you MUST strictly follow the entire workflow below without exception.
 
 ## 0. Reference & Symmetry Check (Do This First)
 **Turnaround Check:** Open every reference image and state whether it is a single view or a turnaround containing multiple views. For a turnaround, list each view and its pixel bounds, and crop each view into its own image (`<name>-<view>.png`, keeping any `-geo` suffix) before modeling. Use the crops as the per-view references in all later sections.
 
-**Asymmetry Switch (`--asym`):** If the user's prompt contains `--asym`, skip the symmetry decision and run in **purely asymmetrical mode**: treat the subject as asymmetrical regardless of the references, and follow every "Asymmetrical builds are not mirrored" rule below (whole-subject 24–32 sided cage, no Mirror modifier, no deleted faces at `X = 0`, separate per-side limbs, whole-cage UVs, per-side projection, and both side views rendered every pass). Remove the flag from the request before interpreting the rest of it, and state in your reply that asymmetrical mode was forced by `--asym`.
+**Asymmetry Switch (`--asym`):** If the user's prompt contains `--asym`, skip the symmetry decision and run in **purely asymmetrical mode**: treat the subject as asymmetrical regardless of the references, and follow every "Asymmetrical builds are not mirrored" rule below (whole-subject cage, no Mirror modifier, no deleted faces at `X = 0`, separate per-side limbs, whole-cage UVs, per-side projection, and both side views rendered every pass). Remove the flag from the request before interpreting the rest of it, and state in your reply that asymmetrical mode was forced by `--asym`.
 
 **Symmetry Check:** Before modeling (unless `--asym` is given), compare the references and decide whether the subject is **symmetrical** or **asymmetrical**, and state which in your reply.
 - **Asymmetrical:** The left and right sides differ in shape, such as a one-sided limb, horn, weapon, pauldron, growth, tear, strap, trailing cloth, or held item. A difference caused only by pose or camera angle does not count.
 - **Symmetrical:** Everything else. Follow sections 1–5 as written.
 - **Asymmetrical builds are not mirrored.** Where sections 1–5 refer to the `+X` half, the mirror, or the `X = 0` plane, these rules replace them:
-  - Model the **whole** subject as one continuous manifold quad cage with full **24–32 sided** primary rings, using an even count with vertices on the front and back centerline. Centerline vertices are not clamped to `x = 0`, and no faces are deleted at `X = 0`.
+  - Model the **whole** subject as one continuous manifold quad cage with full primary rings (ring counts from sections 1–2), using an even count with vertices on the front and back centerline. Centerline vertices are not clamped to `x = 0`, and no faces are deleted at `X = 0`.
   - Extrude limbs and appendages **separately on each side**, each matching its own reference.
   - Do **not** add a Mirror modifier. The stack is empty (no modifiers).
   - UV unwrap the whole cage so that neither side shares or mirrors the other's UV space.
   - Project each side from its own reference view. Never flip one side's image onto the other when a view of that side exists.
   - Render **both** side views (`+X` and `-X`) in every pass and check each against its reference.
 
-## 1. Topology & Base Cage (12–16 Edges per Mirror Side)
-- **12–16 Edges per Side:** Primary forms split by the mirror (torso, head, main body, large vessels) use **12–16 edges on each side** of the mirror, i.e. a **24–32 sided** full ring (`segments=24` to `segments=32`). Limbs and appendages use **12–16 sided** full loops. **NEVER** use metaballs (`METABALL`), primitives above 32 segments, or boolean unions to construct connected forms.
-- **Even Centerline Alignment for Symmetrical Bodies:** Use an **even-sided** base loop (`24` to `32` sides) rotated so vertices sit directly on the `X = 0` centerline (`x = 0` front and back). Model only the `+X` half (`x >= 0`), giving 12 to 16 quad spans per half-ring from front centerline to back centerline.
-- **Extrude & Scale Workflow:** Build volume and silhouette exclusively by extruding boundary loops or end faces (`bmesh.ops.extrude_edge_only` or `bmesh.ops.extrude_face_region`) and translating, rotating, and scaling (`bmesh.ops.scale`) each new ring—including **front/back (`Y`) offset shifts** so the spine, chest, belly, and glutes follow a natural S-curve silhouette rather than stacking vertically.
-- **Single Continuous Manifold Quad Cage:** Keep all connected parts of the model as one continuous quad mesh. Cap ends cleanly with quad grids rather than large N-gons or pole-heavy triangle fans.
+## 1. Base Cage (All Objects)
+- **One continuous manifold quad cage.** No separate limb objects, metaballs (`METABALL`), boolean unions, or primitives above 32 segments. Cap ends with quad grids, not N-gons or triangle fans.
+- **Extrude and scale:** Build form by extruding loops or faces (`bmesh.ops.extrude_edge_only` / `extrude_face_region`) and moving, rotating, and scaling (`bmesh.ops.scale`) each new ring, including `Y` offsets so the body follows an S-curve.
+- **Low, even density:** Keep quads roughly square. Add loops only at joints, features, and silhouette changes (section 3).
+- **Centerline:** Use even-sided rings with vertices on `x = 0` front and back. Symmetrical builds model the `+X` half only.
+- **Non-figure objects:** Primary forms use 16–32 sided rings.
 
-## 2. Limb Branching & Default T-Pose
-- **Extrude Limbs Directly from Torso Quad Patches:** Never create separate limb objects or floating cylinders. Because 24–32 sided torso rings have narrow individual quads, select a **3×3 to 4×4 quad patch** (or inset a multi-quad region) on the `+X` lateral shoulder or lower pelvis, relax its boundary vertices into an even **12–16 sided** circular/oval socket, and extrude outward station-by-station (shoulder/hip → upper limb → elbow/knee joint loop → lower limb → wrist/ankle → hand/foot).
-- **Default T-Pose for Characters/Creatures:** Unless a specific pose is explicitly requested, build all figures in a strict **T-pose**:
-  - Standing upright along `+Z` (feet resting on `Z = 0`), facing `-Y` (Blender Front View).
-  - Arms extruded horizontally straight out along `+X` (mirrored to `-X`) at shoulder height, palms facing `-Z` (downward).
-  - Legs extruded straight down along `-Z` from the pelvis sockets, keeping inner leg vertices strictly `x > 0.02` so thighs do not fuse into the `X = 0` mirror plane.
-- **Joint Loops:** Place a dedicated edge loop (or tight 2-loop pair) at every anatomical bend (shoulders, elbows, wrists, hips, knees, ankles).
+## 2. Body Topology (Characters & Creatures)
+Extrude everything from the torso cage. Ring counts are full loops.
+
+| Part | Ring sides | Notes |
+|---|---|---|
+| Torso | 16 (8 per mirror side) | About 10 rings, neck base to crotch |
+| Neck | 12 | Slopes into the trapezius |
+| Arm | 10 | Matches the 4-column palm |
+| Leg | 12 | Matches the 5-toe forefoot |
+| Finger, thumb, toe | 4 (big toe may use 6) | Box cross-section |
+
+### 2.1 Torso
+- Run horizontal rings and unbroken vertical columns from neck to pelvis.
+- **Shoulder:** Open a 3×2 quad patch (10 boundary edges) for the arm. Ring it with a loop running from the collarbone over the deltoid and down into the armpit, front and back, so chest and back flow diagonally into the arm.
+- **Pelvis:** Split the bottom into two leg loops joined by a crotch strip of 4 quads running front to back. Each leg loop is 8 hip edges + 4 strip edges = 12.
+- **Groin and glutes:** A diagonal crease loop runs from the hip down into the crotch in front. A matching loop under each buttock separates glute from thigh.
+
+### 2.2 Limbs
+- **Stations:** shoulder → upper arm → elbow → forearm → wrist, and hip → thigh → knee → shin → ankle. Use about 5 spans per arm segment and 6 per leg segment.
+- **Joint loops:** 3 close loops at elbows and knees, 2 at wrists and ankles.
+- **Muscle shape:** Scale and offset individual rings for deltoid, forearm, thigh, and calf. Never leave a limb as a straight tube.
+
+### 2.3 Hands and Fingers
+- **Palm:** Flatten the wrist ring into a cross-section of 4 quads on the back of the hand, 4 on the palm side, and 1 on each edge. Run 3–4 rows from wrist to knuckles, one column per finger.
+- **Fingers:** Cap the palm with a 4×1 quad row and extrude each quad separately (`bmesh.ops.extrude_discrete_faces`). Taper the roots so a V-shaped web separates neighbors. No fused or mitten hands.
+- **Segments:** 3 per finger, one loop per knuckle. Vary the lengths (middle longest, little shortest).
+- **Thumb:** Extrude from the side quad of the palm near the wrist, angled forward and out, with 3 segments and a wider base.
+
+### 2.4 Feet and Toes
+- **Ankle to foot:** Continue the leg rings through a curve from horizontal to vertical, ending at the ball of the foot. Use 3–4 instep rings.
+- **Heel:** Pull the rear vertices of the bend back and down into a rounded block that projects behind the ankle.
+- **Sole:** Flat on `Z = 0`, with a slight arch on the inner side.
+- **Toes:** The forefoot ring is 5 quads on top, 5 underneath, and 1 on each side. Cap it with a 5×1 row and extrude each toe separately, as for fingers. Use 2 segments each. The big toe is widest and the toes shorten outward.
+
+### 2.5 Default A-Pose
+Unless a specific pose is explicitly requested, build all figures in a strict **A-pose**:
+- Standing upright along `+Z` (feet resting on `Z = 0`), facing `-Y` (Blender Front View).
+- Arms straight along `+X` (mirrored to `-X`), angled down **45° from vertical** in the front view, or at the reference's arm angle if it shows an A-pose. Palms face inward and down, toward the thighs.
+- Tilt the arm socket and every arm, wrist, and hand ring so each stays perpendicular to the arm's axis. Keep the elbow straight or very slightly bent forward.
+- Keep a clear gap between arms/hands and the torso and thighs.
+- Legs slightly apart, angled a little outward from the pelvis, feet pointing forward, inner leg vertices strictly `x > 0.02` so thighs do not fuse into the mirror plane.
+- Measure shoulder width across the deltoids, excluding the lowered arms, and measure hip width where the arms do not overlap it.
 
 ## 3. Symmetry & Modifier Stack
 - **Mirror Modifier First:** For symmetrical builds only (see section 0):
@@ -38,7 +74,7 @@
   - Delete any interior faces along the `X = 0` symmetry plane (`abs(v.co.x) < 1e-5` for all face verts).
   - Add a **Mirror** modifier (`MIRROR`) with `use_axis = (True, False, False)`, `use_clip = True`, and `merge_threshold = 0.001`.
 - **Loop-Cut When Needed (Optional):** Extra geometry is **not required**, but you **may** add it whenever the base cage cannot match the reference silhouette or curvature (e.g. faceted contours, tight bends, small features like fingers, hooves, horn tips, or cloth edges). Do it **only by loop-cutting / subdividing the cage itself** (quads only, edge loops placed along the silhouette) on just the regions that need it. **Never add a Subdivision Surface modifier (`SUBSURF`)** or any other generative smoothing modifier. Prefer local cuts over raising the whole model's density, keep the base ring counts from section 1, and state in your reply where and why you added loops.
-- **Smooth Shading:** Apply smooth shading to every polygon of every mesh (`use_smooth = True`) so the 12–16 edge cage reads as a curved surface. Use sharp edges or edge marks only where a crisp edge is needed (armor plates, belt edges, hooves).
+- **Smooth Shading:** Apply smooth shading to every polygon of every mesh (`use_smooth = True`) so the low-density cage reads as a curved surface. Use sharp edges or edge marks only where a crisp edge is needed (armor plates, belt edges, hooves).
 
 ## 4. Mandatory N-Pass Silhouette-Driven Visual Iteration Loop (Default N = 6)
 **Pass Count (`--p #`):** The default is **N = 6** passes. If the user's prompt contains `--p <number>` (e.g. `--p 3`, `--p 10`), use that number as N instead and do not ask for confirmation. **Before any modeling work, print exactly one line as the first thing in your reply:** `Passes: N (default)` when no flag was given, or `Passes: N (from --p)` when it was. Every "6"/"Pass 6"/"Passes 1–5" below means N / "Pass N" / "Passes 1 to N−1". Remove the `--p <number>` flag from the request before interpreting the rest of it.
@@ -70,9 +106,84 @@ Whenever a model is built from reference images, use **those same images** to al
 ## 6. Extra Accessory Meshes (`--xtra`)
 **Switch:** Only if the user's prompt contains `--xtra`, you may add **separate meshes** for items, accessories, or non-human appendages that help match the reference silhouette (examples: backpacks, helmets, belts, bandoliers, pouches, wings, spikes, horns, tails, clothing/cloaks/skirts, armor plates). Remove the flag from the request before interpreting the rest of it. Without `--xtra`, everything stays one continuous manifold cage as in section 1 and this section does not apply.
 - **Scope:** `--xtra` only lifts the "single mesh" rule for accessories. The body, limbs, and anything anatomically attached (arms, legs, head, neck) are still extruded from the main cage (section 2), never as separate objects.
-- **NEVER use `--xtra` for body features:** Limbs, hands, fingers, feet, toes, ears, nose, eyes, mouth, lips, teeth/fangs, brows, chin, jaw, and every other facial or anatomical feature must be built on the main cage through extrusion and loop-cuts (sections 1–3), even when `--xtra` is given. Extras are only for separate items that are not part of the body (clothing, armor, belts, packs, helmets, hair/horns/wings/tails only when the user's `--xtra` request allows them as accessories, and similar). If a body feature needs more detail, loop-cut and extrude the cage; never add a separate mesh for it.
-- **Box-Based Build (Relaxed Rules):** Extras are **not** bound by the ring-stack, 12–16-edge, or limb-patch rules of sections 1–2. Each extra **starts as a box (cube)** that is **loop-cut** (add edge loops wherever more resolution is needed) and has **any number of faces extruded at any point** (face extrusion, inset, edge/vertex moves, scaling) to reach the silhouette and details. Edit it directly with `bmesh` (`bmesh.ops.subdivide_edges` / loop cuts, `extrude_face_region`, `transform`, `scale`). Keep it one clean manifold mesh of quads (avoid large N-gons and pole-heavy triangle fans), with no metaballs, booleans, or generative modifiers (no `SUBSURF`). Use smooth shading (section 3) except where a crisp edge is needed.
+- **NEVER use `--xtra` for body features:** Limbs, hands, fingers, feet, toes, ears, nose, eyes, mouth, lips, teeth/fangs, brows, chin, jaw, and every other facial or anatomical feature are built on the main cage (sections 1–3 and 7), never as separate meshes, even when `--xtra` is given. Extras are only for separate items that are not part of the body (clothing, armor, belts, packs, helmets, hair/horns/wings/tails only when the user's `--xtra` request allows them as accessories, and similar).
+- **Box-Based Build (Relaxed Rules):** Extras are **not** bound by the ring-stack, ring-count, or limb-socket rules of sections 1–2. Each extra **starts as a box (cube)** that is **loop-cut** (add edge loops wherever more resolution is needed) and has **any number of faces extruded at any point** (face extrusion, inset, edge/vertex moves, scaling) to reach the silhouette and details. Edit it directly with `bmesh` (`bmesh.ops.subdivide_edges` / loop cuts, `extrude_face_region`, `transform`, `scale`). Keep it one clean manifold mesh of quads (avoid large N-gons and pole-heavy triangle fans), with no metaballs, booleans, or generative modifiers (no `SUBSURF`). Use smooth shading (section 3) except where a crisp edge is needed.
 - **Mirror (Optional):** An extra **may** be mirrored but does not have to be. If symmetrical, model one half and use a Mirror modifier (`use_clip`, `merge_threshold = 0.001`) with centerline vertices clamped to `x = 0`; or model the whole mesh with no Mirror. One-sided items (a single pouch, one bandolier strap, trailing cloth) are simply built whole.
 - **Fit to the Reference:** Use the extras to close silhouette gaps that the main cage cannot (cape, backpack, wings, tail, flared skirt, bulky helmet). Position each from the reference crops and name it `<name>_<accessory>`. Parent every extra to the main body object, keep them above `Z = 0` with no floating gaps or unintended intersections (a snug overlap under straps/belts is fine), and state which extras were added and why in your reply.
 - **Passes:** Extras are part of the model for the N-pass loop (section 4): render and measure them with the body in every pass, and refine them alongside it. Their station values are adjusted in the same targeted way.
 - **Textures:** Texture extras on the last pass only, from the same reference images (never `-geo` images). Give each extra its own UV island(s) in the shared maps, or its own set `<name>_<accessory>_<map>.png`, and assign the same Principled BSDF setup (including the Roughness-to-Metallic link and inverted-Green normal rule from section 5).
+
+## 7. Face & Head Feature Topology (Loop-Based Build)
+
+**TRIGGER:** Any head or face on a character, creature, or bust. Build every facial feature on the main cage with loop cuts, insets, and extrusions (sections 1–3). Never use separate meshes, even with `--xtra`. Features are made by **concentric edge loops that follow the facial muscles**, not by pushing single vertices around.
+
+### 7.1 Required Loops (all closed, all quad)
+Build these loops as continuous rings and name them in your reply:
+1. **Eye rings (×2):** 3–4 concentric closed rings around each eye socket. The innermost ring is the eyelid opening. The outer ring reaches the brow above and the cheek below.
+2. **Mouth rings:** 3–4 concentric closed rings around the lips. The innermost is the lip slit. The next two are the upper and lower lip volume. The outermost is the perioral ring.
+3. **Nose loop:** Loops around the nostrils/alae, plus the nose bridge flowing up into the forehead. A large **nose–mouth loop** encloses nose, mouth, and nasolabial folds, running from the inner eye corners down the sides of the nose and around the mouth.
+4. **Face perimeter loop:** One loop around the face along the hairline, temple, jaw line, and chin. It separates the face from the skull, ear, and neck.
+5. **Ear base loop:** A closed loop (about 8 quads) where the ear attaches to the head.
+6. **Neck loops:** Horizontal rings from the jaw down to the neck base, closing the neck as a tube. A base-of-neck loop leads into the shoulders and trapezius.
+
+### 7.2 Edge Flow
+- **Follow the muscles:**
+  - Eye and mouth rings are circular.
+  - Forehead loops run horizontally from brow to temple.
+  - Cheek lines run diagonally from the nose-mouth loop toward the jaw angle.
+  - Neck lines run vertically and diagonally toward the collarbones.
+- **Centerline:** Forehead, nose bridge, nose tip, philtrum, lip centers, chin, and throat are vertices on `x = 0`. Crown and back of the head follow the same centerline alignment as section 1.
+- **Scalp:** Lines radiate from a single crown pole and are crossed by horizontal rings continuing from the forehead.
+- **Face-to-neck continuity:** Loops from the jaw and chin continue into the neck, so there is no seam between head and neck.
+
+### 7.3 Density & Poles
+- **Density:** Spend density on eyes, nose, mouth, and ears. Keep it sparse on scalp, cheeks, and neck. Grade quad size smoothly between dense and sparse areas, using only quads.
+- **Allowed poles:** Put 3- and 5-edge poles only in low-deformation spots:
+  - crown
+  - temples
+  - cheek, beside the nose
+  - jaw corner
+  - behind the ear
+- **No poles:** Never put poles on eyelids, lips, mouth corners, or the nostril rim.
+- **Added loops:** State where you added loops (section 3) and why. Do not raise global density.
+
+### 7.4 Feature Construction (all by inset, extrude, and loop cut)
+- **Eyes:** Inset the eye-ring face patch and extrude it inward to form a recessed socket. The eyeball surface is the quad-grid cap of that recess, not a separate sphere. Add upper and lower lid thickness with a tight 2-loop pair at the lid edge.
+- **Mouth:**
+  - Cut the lip slit as the innermost loop.
+  - Extrude the lip rings outward for volume.
+  - Tighten the loops at the mouth corners.
+  - Keep the philtrum and cupid's bow as distinct edge flow.
+- **Nose:**
+  - Extrude the nose tip forward from the bridge.
+  - Split the alae sideways.
+  - Inset and extrude the nostrils inward as closed loops.
+- **Ears:** Inset the ear base loop and extrude outward. Add concentric loops for the helix rim, then inset the concha and extrude it inward.
+- **Chin and jaw:** The perimeter loop defines the jaw line. Pull the chin forward on `Y` and add a loop at the mentolabial fold under the lower lip.
+
+### 7.5 Placement & Silhouette Checks (each pass)
+- **Front view:**
+  - Eye line is near the vertical midpoint of the head.
+  - Eye spacing is about one eye width.
+  - Nose width roughly matches the inner-eye spacing.
+  - Mouth corners fall near the pupils.
+  - Ears sit at the sides, from brow line to nose base.
+- **Side view:** Check each of these on the profile contour:
+  - brow ridge
+  - nasion dip
+  - nose tip
+  - philtrum
+  - lip projection
+  - chin
+  - jaw angle
+  - ear position
+  - neck tilt
+- **Topology:** Confirm that every loop in 7.1 is closed, there are no N-gons or poles in forbidden zones, and the `X = 0` weld is seamless.
+- **Non-human faces:** Use the same loop logic. Adapt the rings to the species' features (snout, beak, mandibles), still on the main cage.
+
+## 8. Topology Guides (`--topo`)
+**Switch:** Only if the user's prompt contains `--topo`, use the images in `topology-guides/`. Remove the flag from the request before interpreting the rest of it. Without `--topo`, do not open or use anything in that folder.
+- **When:** Before building, list the folder and open the images relevant to the subject: `body-*` (torso and limbs), `hand-*`, `foot-*`, and `face-loops.png`.
+- **Scope:** Use them **only for edge flow, loop placement, and ring layout**. Never use them for proportions, silhouette, pose, or textures. They are not subject references: skip the turnaround crop and symmetry check (section 0) for them, and never project or sample them (section 5).
+- **Conflicts:** Where a guide disagrees with this file (triangles, arm angle, ring counts, poles), follow this file.
+- **Passes:** Compare the wireframe of the hands, feet, face, and limb sockets against the matching guides in each pass, and report that `--topo` was used.
